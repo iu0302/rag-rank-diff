@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Rankdiff · Retrieval report</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--ink:#14293c;--muted:#52677d;--line:#dce4eb;--green:#007962;--red:#b63634;--mono:ui-monospace,Consolas,monospace}
+body{margin:0;background:#f4f7fa;color:var(--ink);font:15px/1.5 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1100px,93%);margin:auto;padding:26px 0 34px}
+.flex,.toolbar,.logo,.legend,.summary,.choice,.rank,.pager{display:flex;align-items:center;gap:12px}
+.flex,.toolbar,.summary,.pager{justify-content:space-between}
+.logo{font-size:21px;font-weight:750;letter-spacing:-.8px;gap:9px}
+.logo svg{width:32px;height:32px}
+button,input,select{border:1px solid #cbd7e1;background:white;border-radius:8px;padding:8px 12px;font:inherit;font-size:14px;color:var(--ink);min-height:38px;max-width:100%}
+button,select{cursor:pointer}
+button:hover:not(:disabled),select:hover{border-color:#5d8793;background:#f5fbfb}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #039fba;outline-offset:3px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(24px,3vw,32px);letter-spacing:-.8px;line-height:1.25}
+h2{font-size:20px;letter-spacing:-.3px}
+.hero{margin:21px 0 26px;padding:27px 32px 29px;color:#fff;background:#11283c;border-radius:18px;box-shadow:0 4px 8px #182f460b}
+.hero .hint{color:#b8cbda;margin-top:7px}
+.legend{font-size:13px;color:#c5d8e7;gap:20px}
+.legend span:before{content:'';display:inline-block;margin-right:7px;width:10px;height:10px;background:#899fb7;border-radius:3px}
+.legend span:last-child:before{background:#53dec1}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin-top:23px;padding-top:20px;border-top:1px solid #324c5e}
+.metric b{font-size:15px;font-weight:550}
+.bar{border-radius:3px;height:8px;background:#294255;flex:1}
+.bar i{display:block;height:100%;background:#899fb7;border-radius:inherit}
+.score{display:flex;gap:12px;align-items:center;color:#cfdeed;margin-top:10px;font:14px var(--mono)}
+.score:last-child{color:white}
+.score:last-child i{background:#53dec1}
+.delta{font-family:var(--mono);font-size:13px;color:#e6f0f7}
+.up{color:var(--green)}.down{color:var(--red)}
+.delta.up{color:#6af0cf}.delta.down{color:#ffaaa3}
+.toolbar{margin:15px 0;flex-wrap:wrap;gap:10px}
+.choice{gap:5px;flex-wrap:wrap}
+.choice button{border-color:transparent;background:transparent;font-weight:550}
+.choice [aria-pressed=true],.choice [aria-pressed=true]:hover{background:#143b50;color:white}
+#search{width:230px}
+.panel{border-radius:14px;background:white;border:1px solid var(--line);overflow:hidden}
+.grid{display:grid;grid-template-columns:minmax(130px,2fr) repeat(3,minmax(78px,1fr)) minmax(110px,1.3fr) 20px;align-items:center;gap:8px}
+.head{font-weight:600;color:var(--muted);font-size:13px;background:#eaf0f5;padding:12px 20px}
+details{border-top:1px solid var(--line)}
+summary{cursor:pointer;list-style:none;padding:17px 20px}
+summary::-webkit-details-marker{display:none}
+summary:hover,details[open] summary{background:#f8fbfd}
+summary:focus-visible{outline-offset:-3px}
+summary strong,.doc{overflow-wrap:anywhere;font:600 15px/1.5 var(--mono)}
+summary .num{font:14px var(--mono)}
+summary .num small{display:none}
+.arrow{justify-self:center;transition:transform .12s}
+details[open] .arrow{transform:rotate(180deg)}
+.tag{width:fit-content;background:#e7f6f2;color:var(--green);padding:3px 9px;font-size:13px;font-weight:600;border-radius:6px}
+.tag.loss{color:var(--red);background:#ffebe8}
+.tag.neutral{color:var(--muted);background:#edf2f6}
+.body{padding:0 20px 18px;background:#f8fbfd}
+.changes{display:flex;gap:7px 24px;flex-wrap:wrap;font-size:14px;padding-bottom:14px;overflow-wrap:anywhere}
+.changes span{max-width:100%}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.list{padding:12px 16px 8px;background:white;border:1px solid var(--line);border-radius:10px;min-width:0}
+.list b{display:block;font-size:13px;color:var(--muted);margin-bottom:7px}
+.rank{padding:7px 0;border-top:1px solid #edf2f7;gap:10px}
+.pos{color:var(--muted);font:13px var(--mono)}
+.doc{font-size:14px;font-weight:500;flex:1;min-width:0}
+.why{font-size:12px;color:var(--muted);font-weight:550}
+.hit{color:var(--green)}
+.dup{color:#915300}
+.hint,.pager,footer{color:var(--muted);font-size:14px}
+.pager{margin:16px 0;font-size:13px}
+#empty{padding:30px;text-align:center}
+footer{margin-top:22px;font-size:13px}
+[hidden]{display:none!important}
+@media(max-width:850px){
+  .hero{padding:22px}.metrics{gap:16px}.toolbar,.summary{align-items:start;flex-direction:column}
+  .grid{grid-template-columns:minmax(100px,2fr) repeat(3,minmax(62px,1fr)) minmax(84px,1fr) 16px}
+}
+@media(max-width:660px){
+  main{padding-top:14px}.hero{padding:18px;margin:14px 0 20px}
+  .metrics{grid-template-columns:1fr;gap:14px;margin-top:16px;padding-top:14px}
+  .metric{display:grid;grid-template-columns:104px 1fr;column-gap:10px}
+  .metric .flex{grid-row:span 2;align-items:start;flex-direction:column;gap:1px}
+  .score{font-size:13px;margin-top:0}.bar{height:6px}
+  .legend{gap:16px}.head{display:none}
+  .grid{grid-template-columns:repeat(3,minmax(0,1fr)) 16px;gap:10px 4px}
+  summary{padding:13px}.grid strong{grid-column:1/3}.grid .tag{grid-area:1/3}.arrow{grid-area:1/4}
+  summary .num small{display:block;font:11px system-ui;color:var(--muted);margin-bottom:5px}
+  details:first-of-type{border:0}.compare{grid-template-columns:1fr;gap:9px}
+  .body{padding:0 13px 13px}.choice button{font-size:13px;padding:6px 9px}
+  .toolbar .flex{width:100%;gap:6px}#search,select{min-width:0;flex:1;width:50%}
+  h2{font-size:18px}.pager button{padding:5px 8px}
+}
+@media print{.toolbar,.pager,header button,.arrow{display:none}.hero{print-color-adjust:exact}details{break-inside:avoid}.panel{overflow:visible}}
+</style>
+</head>
+<body>
+<main>
+<header class="flex">
+  <div class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#11283c"/><path stroke="#62e1c6" stroke-width="3" stroke-linecap="round" d="M8 9h16M8 16h11M8 23h6"/></svg>rankdiff</div>
+  <button id="lang" type="button"></button>
+</header>
+<section class="hero">
+  <div class="summary">
+    <div><h1 id="title"></h1><p id="subtitle" class="hint"></p></div>
+    <div class="legend"><span id="baseline"></span><span id="candidate"></span></div>
+  </div>
+  <div class="metrics" id="metrics"></div>
+</section>
+<div class="flex"><h2 id="queryTitle"></h2><span class="hint" id="count" aria-live="polite"></span></div>
+<div class="toolbar">
+  <div class="choice" id="filters"></div>
+  <div class="flex">
+    <input type="search" id="search" autocomplete="off">
+    <select id="sort"></select>
+  </div>
+</div>
+<section class="panel">
+  <div class="grid head" id="head"></div>
+  <div id="rows"></div>
+  <p id="empty" hidden></p>
+</section>
+<div class="pager" hidden id="pager">
+  <button id="prev"></button><span id="page"></span><button id="next"></button>
+</div>
+<footer id="note"></footer>
+<noscript>Enable JavaScript to view this offline report. 请启用 JavaScript 查看离线报告。</noscript>
+</main>
+<script id="data" type="application/json"><!-- DATA --></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const {k, mean, queries} = JSON.parse($('data').textContent);
+const metrics = ['recall', 'mrr', 'ndcg'];
+const names = ['Recall', 'MRR', 'nDCG'];
+const columns = ['Δ Recall', 'Δ RR', 'Δ nDCG'];
+const groups = ['all','lost','gained','lower'];
+const size = 30;
+let zh = navigator.language.startsWith('zh');
+let page = 0, filter = 'all', order = 'loss';
+const t = (en, cn) => zh ? cn : en;
+const diff = (row, metric) => row.candidate[metric] - row.baseline[metric];
+const changes = (row, group) => {
+  if(group === 'all') return true;
+  if(group === 'lower') return metrics.some(m => diff(row,m) < -1e-12);
+  return row[group].length > 0;
+};
+const totals = groups.map(g => queries.filter(q => changes(q,g)).length);
+const expanded = new Set();
+const firstLoss = queries.find(q => q.lost.length);
+if(firstLoss) expanded.add(firstLoss.id);
+
+function node(tag, text, cls) {
+  const el = document.createElement(tag);
+  if(text !== undefined) el.textContent = text;
+  if(cls) el.className = cls;
+  return el;
+}
+
+function delta(value, cls) {
+  const sign = Math.abs(value) <= 1e-12 ? 0 : Math.sign(value);
+  const label = sign && Math.abs(value) < .00005 ? (sign > 0 ? '<+0.0001' : '>-0.0001')
+    : (sign > 0 ? '+' : '') + (sign ? value : 0).toFixed(4);
+  const el = node('span',label,cls + (sign > 0 ? ' up' : sign < 0 ? ' down' : ''));
+  el.title = String(value);
+  return el;
+}
+
+function overview() {
+  document.documentElement.lang = zh ? 'zh-CN' : 'en';
+  $('lang').textContent = t('中文','English');
+  $('title').textContent = t('Retrieval comparison','检索效果对比');
+  document.title = $('title').textContent + ' · rankdiff';
+  $('baseline').textContent = t('Baseline','原版本');
+  $('candidate').textContent = t('Candidate','新版本');
+  $('subtitle').textContent = t('Top ' + k + '  ·  Queries with lost hits: ' + totals[1] + ' / ' + queries.length,
+    '前 ' + k + ' 名  ·  共 ' + queries.length + ' 个问题，其中 ' + totals[1] + ' 个丢失了相关文档');
+  $('metrics').replaceChildren();
+  metrics.forEach((m,i) => {
+    const box = node('div',undefined,'metric');
+    const line = node('div',undefined,'flex');
+    line.append(node('b',names[i]+'@'+k), delta(diff(mean,m),'delta'));
+    box.append(line);
+    for(const side of ['baseline','candidate']) {
+      const value = mean[side][m];
+      const score = node('div',undefined,'score');
+      const bar = node('div',undefined,'bar');
+      const fill = node('i');
+      fill.style.width = (value*100)+'%';
+      bar.append(fill);
+      score.setAttribute('aria-label', $(side).textContent + ' ' + value.toFixed(4));
+      score.append(bar,node('span',value.toFixed(4)));
+      box.append(score);
+    }
+    $('metrics').append(box);
+  });
+}
+
+function controls() {
+  $('queryTitle').textContent = t('Query review','逐条检查');
+  $('search').placeholder = t('Query or document ID','搜索问题或文档 ID');
+  $('search').setAttribute('aria-label',$('search').placeholder);
+  $('sort').setAttribute('aria-label',t('Sort by','排序'));
+  $('sort').replaceChildren();
+  for(const [value,label] of [['loss',t('Most lost first','丢失数优先')],['recall',t('Lowest Δ Recall','召回率降幅优先')],
+      ['ndcg',t('Lowest Δ nDCG','nDCG 降幅优先')],['id',t('Query ID','问题 ID')]]) {
+    $('sort').add(new Option(label,value));
+  }
+  $('sort').value = order;
+  $('head').replaceChildren(...[t('Query ID','问题 ID'), ...columns,t('Top '+k+' hits','前 '+k+' 名命中变化')].map(s => node('span',s)));
+  const labels = [t('All','全部'),t('Lost','有丢失'),t('Gained','有新增'),t('Score down','有指标下降')];
+  $('filters').replaceChildren();
+  groups.forEach((group,i) => {
+    const button = node('button',labels[i]+' '+totals[i]);
+    button.onclick = () => {filter = group; page = 0; render();};
+    $('filters').append(button);
+  });
+  $('prev').textContent = t('Previous','上一页');
+  $('next').textContent = t('Next','下一页');
+  $('empty').textContent = t('No matches. Try another filter or ID.','没有匹配结果，请切换筛选条件或修改 ID。');
+  $('note').textContent = t('Select a query to inspect both rankings. Changes are candidate minus baseline. Filters may overlap. Repeated IDs use a slot but earn no extra credit.',
+    '展开问题可对照两版排名。变化量为新版本减去原版本。筛选条件可重叠。重复文档占用排名，仅首次命中计分。');
+}
+
+function rankList(row, before) {
+  const box = node('div',undefined,'list');
+  const top = before ? row.before.top : row.after.top;
+  const hits = before ? row.baseline.ranks : row.candidate.ranks;
+  box.append(node('b',$(before?'baseline':'candidate').textContent+' · Top '+k));
+  if(!top.length) box.append(node('p',t('No results','无结果'),'hint'));
+  const seen = new Set();
+  for(const [i,doc] of top.entries()) {
+    const line = node('div',undefined,'rank');
+    const repeated = seen.has(doc), hit = Object.hasOwn(hits,doc);
+    const label = repeated ? t('Duplicate','重复') : hit ? t('Relevant','相关') : t('Unlabeled','未标注');
+    line.append(node('span','#'+(i+1),'pos'),node('bdi',doc,'doc'),
+      node('span',label,'why '+(repeated?'dup':hit?'hit':'')));
+    seen.add(doc);
+    box.append(line);
+  }
+  return box;
+}
+
+function detail(row) {
+  const body = node('div',undefined,'body');
+  const changed = node('div',undefined,'changes');
+  for(const key of ['lost','gained']) {
+    const lost = key === 'lost';
+    const source = lost ? row.baseline : row.candidate;
+    const later = lost ? row.after.later : row.before.later;
+    for(const id of row[key]) {
+      const rank = '#' + source.ranks[id];
+      const outside = Object.hasOwn(later,id) ? '#'+later[id] : t('not returned','未返回');
+      const status = lost ? t('Lost','丢失') : t('Gained','新增');
+      const movement = lost ? rank+' → '+outside : outside+' → '+rank;
+      const item = node('span',status+'  ',lost?'down':'up');
+      item.append(node('bdi',id,'doc'),'  '+movement);
+      changed.append(item);
+    }
+  }
+  if(changed.childElementCount) body.append(changed);
+  const compare = node('div',undefined,'compare');
+  compare.append(rankList(row,true),rankList(row,false));
+  body.append(compare);
+  return body;
+}
+
+function queryRow(row) {
+  const details = node('details');
+  const summary = node('summary',undefined,'grid');
+  const name = node('strong',row.id);
+  name.dir = 'auto';
+  summary.append(name);
+  metrics.forEach((m,i) => {
+    const n = delta(diff(row,m),'num');
+    n.title = row.baseline[m].toFixed(6)+' → '+row.candidate[m].toFixed(6);
+    n.prepend(node('small',columns[i]));
+    summary.append(n);
+  });
+  const a = row.lost.length, b = row.gained.length;
+  const tag = [a && t(a+' lost','丢失 '+a),b && t(b+' gained','新增 '+b)].filter(Boolean).join(' · ');
+  const arrow = node('span','⌄','arrow');
+  arrow.setAttribute('aria-hidden','true');
+  summary.append(node('span',tag || t('Same IDs','无增减'),'tag '+(a?'loss':b?'':'neutral')),arrow);
+  details.append(summary);
+  if(expanded.has(row.id)) {
+    details.open = true;
+    details.append(detail(row));
+  }
+  details.ontoggle = () => {
+    if(!details.isConnected) return;
+    if(details.open) {
+      expanded.add(row.id);
+      if(details.childElementCount === 1) details.append(detail(row));
+    } else expanded.delete(row.id);
+  };
+  return details;
+}
+
+function render() {
+  const term = $('search').value.trim().toLowerCase();
+  const matches = id => id.toLowerCase().includes(term);
+  const rows = queries.filter(row => changes(row,filter) &&
+    (!term || matches(row.id) || row.before.top.some(matches) || row.after.top.some(matches)));
+  if(order === 'loss') rows.sort((a,b) => b.lost.length-a.lost.length);
+  else if(order !== 'id') rows.sort((a,b) => diff(a,order)-diff(b,order));
+  Array.from($('filters').children).forEach((button,i) => {
+    button.setAttribute('aria-pressed', String(groups[i]===filter));
+  });
+  $('count').textContent = rows.length+' / '+queries.length;
+  $('rows').replaceChildren(...rows.slice(page*size,(page+1)*size).map(queryRow));
+  $('empty').hidden = rows.length !== 0;
+  $('pager').hidden = rows.length <= size;
+  $('prev').disabled = page===0;
+  $('next').disabled = (page+1)*size >= rows.length;
+  $('page').textContent = (page+1)+' / '+Math.ceil(rows.length/size);
+}
+
+$('search').oninput = () => {page = 0; render();};
+$('sort').onchange = () => {order = $('sort').value; page = 0; render();};
+$('lang').onclick = () => {zh = !zh; overview(); controls(); render();};
+function move(by) {
+  page += by;
+  render();
+  $('queryTitle').scrollIntoView();
+}
+$('prev').onclick = () => move(-1);
+$('next').onclick = () => move(1);
+overview();
+controls();
+render();
+</script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 # rag-rank-diff · 检索回归评测
 
-[English](README.md) · [完整示例报告](examples/report.md) · [自动测试](https://github.com/iu0302/rag-rank-diff/actions)
+[在线交互示例](https://iu0302.github.io/rag-rank-diff/) · [English](README.md) · [Markdown 示例](examples/report.md) · [自动测试](https://github.com/iu0302/rag-rank-diff/actions)
 
 切换向量模型、分块策略或重排器后，哪些问题更难找到原来的文档了？用同一组相关性标注对比两次检索结果，定位掉出前 K 名的相关文档。Python 3.10 及以上版本可以离线运行，输入仅需 ID。
 
@@ -9,10 +9,22 @@
 ```bash
 git clone https://github.com/iu0302/rag-rank-diff.git
 cd rag-rank-diff
-python -m rankdiff examples/labels.jsonl examples/baseline.jsonl examples/candidate.jsonl -k 2
+python -m rankdiff examples/labels.jsonl examples/baseline.jsonl examples/candidate.jsonl -k 2 --html review.html
 ```
 
 三条模拟查询的平均 Recall@2 从 0.3333 升至 0.8333。单看平均值很容易错过 `backup` 的退化。新版本前两名都来自 `backup-guide`，把另一篇相关文档 `storage` 挤到了第三名。
+
+## 查看排名变化
+
+用浏览器打开 `review.html`，展开 `backup` 就能看到 `storage` 从第 1 名滑到了第 3 名。将命令末尾改为 `-k 3 --html top3.html` 再试一次，观察这篇文档是否重新进入结果。
+
+[![离线报告中的重复命中和排名变化](examples/preview.zh-CN.png)](https://iu0302.github.io/rag-rank-diff/)
+
+- **有丢失**和**有新增**按相关文档 ID 筛选。新文档替换了旧文档时，即使召回率不变，同一个问题也可能同时出现在两组里。
+- **有指标下降**会找出任意一项指标下滑的问题。例如相关文档还在前 K 名，但排名靠后了。
+- 搜索框支持问题 ID 和前 K 名中的文档 ID。报告会标出掉出前 K 名后的实际名次。“未返回”表示在导出的这份结果中找不到该 ID。如果导出时只保留前 K 名，就无法判断它是否排在更后面。
+
+报告是单个 HTML 文件，启用 JavaScript 后可离线查看，支持中英文切换。文件包含问题 ID 及前 K 名的全部文档 ID，包括未标注文档。分享前请检查是否需要脱敏。每次指定新文件名，避免覆盖历史报告。`--html` 可与 `--json` 同用，触发退化条件时也会生成报告。
 
 ## 接入自己的检索结果
 

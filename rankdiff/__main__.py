@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 from .core import METRICS, compare, load
+from .report import write_html
 
 
 def cell(value: str) -> str:
@@ -47,18 +48,24 @@ def main(argv=None) -> int:
     parser.add_argument("-k", type=int, default=5, help="ranking cutoff (default 5)")
     parser.add_argument("--json", action="store_true", help="print unrounded JSON with hit ranks")
     parser.add_argument(
+        "--html",
+        type=Path,
+        metavar="PATH",
+        help="also write an offline interactive report to a new HTML file",
+    )
+    parser.add_argument(
         "--fail-on",
         choices=(*METRICS, "lost"),
         help="exit 1 if a mean falls or any previously retrieved relevant ID is lost",
     )
     args = parser.parse_args(argv)
     try:
-        report = compare(
-            load(args.labels, "relevant"),
-            load(args.baseline, "results"),
-            load(args.candidate, "results"),
-            args.k,
-        )
+        labels = load(args.labels, "relevant")
+        baseline = load(args.baseline, "results")
+        candidate = load(args.candidate, "results")
+        report = compare(labels, baseline, candidate, args.k)
+        if args.html:
+            write_html(args.html, report, baseline, candidate)
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
     print(json.dumps(report, ensure_ascii=False, indent=2) if args.json else markdown(report))

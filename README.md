@@ -1,6 +1,6 @@
 # rag-rank-diff
 
-[![CI](https://github.com/iu0302/rag-rank-diff/actions/workflows/ci.yml/badge.svg)](https://github.com/iu0302/rag-rank-diff/actions/workflows/ci.yml) · [中文指南](README.zh-CN.md) · [Example report](examples/report.md)
+[![CI](https://github.com/iu0302/rag-rank-diff/actions/workflows/ci.yml/badge.svg)](https://github.com/iu0302/rag-rank-diff/actions/workflows/ci.yml) · [Interactive demo](https://iu0302.github.io/rag-rank-diff/) · [中文指南](README.zh-CN.md) · [Markdown report](examples/report.md)
 
 **Which queries got worse when you changed your retriever?** Compare two ranked lists against the same relevance labels. Run offline with Python 3.10+ and the standard library. No API keys, model calls or document text required.
 
@@ -9,7 +9,7 @@
 ```bash
 git clone https://github.com/iu0302/rag-rank-diff.git
 cd rag-rank-diff
-python -m rankdiff examples/labels.jsonl examples/baseline.jsonl examples/candidate.jsonl -k 2
+python -m rankdiff examples/labels.jsonl examples/baseline.jsonl examples/candidate.jsonl -k 2 --html review.html
 ```
 
 In the synthetic fixture, mean Recall@2 rises from **0.3333 to 0.8333**. The backup query still loses a document. Two chunks from the same guide now fill both slots.
@@ -19,6 +19,18 @@ In the synthetic fixture, mean Recall@2 rises from **0.3333 to 0.8333**. The bac
 | backup | -0.5000 | +0.0000 | -0.3869 | storage | — |
 
 To install the `rankdiff` command in a virtual environment, run `python -m pip install .`. To run directly from the checkout, use `python -m rankdiff`.
+
+## Inspect a lost hit
+
+Open `review.html` in a browser with JavaScript enabled. Expand **backup** to see **storage** move from rank 1 to rank 3. With a cutoff of 2, that counts as a loss. Try the same command with `-k 3 --html top3.html` to see it return.
+
+[![Offline report comparing two rankings and showing a duplicate hit](examples/preview.png)](https://iu0302.github.io/rag-rank-diff/)
+
+- **Lost** and **Gained** flag a change in relevant document IDs. A replacement can appear in both groups even if recall stays the same.
+- **Score down** shows a decline in any per-query metric, including when a relevant document slipped in rank but stayed in the top k.
+- Search by query or top-k document ID. A rank outside the cutoff is shown if available. “Not returned” means the ID was absent from the supplied run, which may itself be truncated.
+
+The HTML is a self-contained snapshot with English and Chinese controls. It includes query IDs and **all** top-k result IDs, including unlabeled ones. Review sensitive IDs before sharing. Use a new filename for each run. Existing files are never overwritten. `--html` also works with `--json` and writes the report even if a gate fails.
 
 ## Connect your retriever
 
