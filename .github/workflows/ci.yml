@@ -29,6 +29,46 @@ jobs:
           rankdiff convert dify providers/dify.jsonl --id-map providers/dify-map.json -o before.jsonl
           rankdiff convert ragflow providers/ragflow.jsonl --id-map providers/ragflow-map.json -o after.jsonl
           rankdiff labels.jsonl before.jsonl after.jsonl -k 2 --html smoke.html --fail-on recall
+  java:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - jdk: "17"
+            boot: "3.5.16"
+            ai: "1.1.8"
+          - jdk: "21"
+            boot: "4.2.0"
+            ai: "2.1.0"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.jdk }}
+          cache: maven
+          cache-dependency-path: java/pom.xml
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Run Java and Spring Boot integration tests
+        run: >
+          mvn -B -ntp -f java/pom.xml clean verify
+          -Dspring-boot.version=${{ matrix.boot }}
+          -Dspring-ai.version=${{ matrix.ai }}
+          -Drankdiff.demoDir=target/demo
+      - name: Compare exported rankings using the Python CLI
+        run: |
+          demo=java/target/demo
+          python -m rankdiff examples/labels.jsonl "$demo/spring.jsonl" "$demo/langchain4j.jsonl" -k 2 --html "$demo/report.html" > "$demo/report.md"
+          diff -u examples/report.md "$demo/report.md"
+          test -s "$demo/report.html"
+          java -cp "java/target/*" java/examples/ExportRun.java "$demo/standalone.jsonl"
+          python -m rankdiff examples/labels.jsonl examples/baseline.jsonl "$demo/standalone.jsonl" -k 2 > "$demo/standalone.md"
+          diff -u examples/report.md "$demo/standalone.md"
   lint:
     runs-on: ubuntu-latest
     steps:

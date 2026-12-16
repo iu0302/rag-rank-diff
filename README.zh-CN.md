@@ -4,9 +4,11 @@
 
 切换向量模型、分块策略或重排器后，哪些问题更难找到原来的文档了？用同一组相关性标注对比两次检索结果，定位掉出前 K 名的相关文档。Python 3.10 及以上版本可以离线运行，输入仅需 ID。
 
+[Java SDK · Spring AI、LangChain4j 与 Spring Boot](java/README.zh-CN.md)
+
 ## 先跑一次示例
 
-已有自己的数据时，可直接下载 [单文件工具](https://github.com/iu0302/rag-rank-diff/releases/download/v0.3.0/rankdiff-0.3.0.pyz)，将命令中的 `python -m rankdiff` 换成 `python rankdiff-0.3.0.pyz`。单文件包含程序和报告模板。要用示例数据，请按下面的步骤获取仓库。
+已有自己的数据时，可直接下载 [单文件工具](https://github.com/iu0302/rag-rank-diff/releases/download/v0.4.0/rankdiff-0.4.0.pyz)，将命令中的 `python -m rankdiff` 换成 `python rankdiff-0.4.0.pyz`。单文件包含程序和报告模板。要用示例数据，请按下面的步骤获取仓库。
 
 ```bash
 git clone https://github.com/iu0302/rag-rank-diff.git

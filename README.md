@@ -4,6 +4,8 @@
 
 **Which queries got worse when you changed your retriever?** Compare two ranked lists against the same relevance labels. Use Python 3.10+ and the standard library to compare files offline or [collect results from Dify and RAGFlow](#dify-and-ragflow).
 
+[Java SDK · Spring AI, LangChain4j and Spring Boot](java/README.md)
+
 ## Try it in a checkout
 
 ```bash
@@ -18,7 +20,7 @@ In the synthetic fixture, mean Recall@2 rises from **0.3333 to 0.8333**. The bac
 |---|---:|---:|---:|---|---|
 | backup | -0.5000 | +0.0000 | -0.3869 | storage | — |
 
-To install the `rankdiff` command in a virtual environment, run `python -m pip install .`. For a portable copy, download [rankdiff-0.3.0.pyz](https://github.com/iu0302/rag-rank-diff/releases/download/v0.3.0/rankdiff-0.3.0.pyz) and replace `python -m rankdiff` with `python rankdiff-0.3.0.pyz`. The archive contains the tool and HTML template. Sample data lives in the checkout.
+To install the `rankdiff` command in a virtual environment, run `python -m pip install .`. For a portable copy, download [rankdiff-0.4.0.pyz](https://github.com/iu0302/rag-rank-diff/releases/download/v0.4.0/rankdiff-0.4.0.pyz) and replace `python -m rankdiff` with `python rankdiff-0.4.0.pyz`. The archive contains the tool and HTML template. Sample data lives in the checkout.
 
 ## Inspect a lost hit
 

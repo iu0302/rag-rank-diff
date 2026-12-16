@@ -1,0 +1,16 @@
+{
+  "properties": [
+    {
+      "name": "rankdiff.enabled",
+      "type": "java.lang.Boolean",
+      "defaultValue": false,
+      "description": "Register adapters for retrieval frameworks on the classpath."
+    },
+    {
+      "name": "rankdiff.id-key",
+      "type": "java.lang.String",
+      "defaultValue": "document_id",
+      "description": "Metadata field containing the stable document ID shared with relevance labels."
+    }
+  ]
+}
