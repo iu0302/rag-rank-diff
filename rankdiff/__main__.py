@@ -38,6 +38,9 @@ def markdown(report: dict) -> str:
 
 
 def main(argv=None) -> int:
+    # Both the installed command and python -m must support redirected output on Windows.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description="Compare retrieval runs using binary labels.")
     for name in ("labels", "baseline", "candidate"):
         parser.add_argument(name, type=Path, help=f"{name} JSONL file")
@@ -69,6 +72,4 @@ def main(argv=None) -> int:
 
 
 if __name__ == "__main__":
-    if hasattr(sys.stdout, "reconfigure"):
-        sys.stdout.reconfigure(encoding="utf-8")
     sys.exit(main())

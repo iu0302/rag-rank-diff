@@ -95,6 +95,14 @@ class Cli(unittest.TestCase):
             code = main([*files, "-k", "2", *args])
         return code, buf.getvalue()
 
+    def test_example_report_with_legacy_encoding(self):
+        buf = io.BytesIO()
+        with io.TextIOWrapper(buf, encoding="cp1252", newline="\n") as out, redirect_stdout(out):
+            self.assertEqual(main([*FILES, "-k", "2"]), 0)
+            out.flush()
+            expected = (EXAMPLES / "report.md").read_text(encoding="utf-8")
+            self.assertEqual(buf.getvalue().decode("utf-8"), expected)
+
     def test_json(self):
         code, output = self.invoke("--json")
         self.assertEqual(code, 0)
