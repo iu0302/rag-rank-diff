@@ -4,3 +4,11 @@ build/
 dist/
 .venv/
 .ruff_cache/
+.env
+.env.*
+/private/
+/review.html
+/comparison.html
+/before.jsonl
+/after.jsonl
+/*-run.jsonl

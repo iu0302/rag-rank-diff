@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/iu0302/rag-rank-diff/actions/workflows/ci.yml/badge.svg)](https://github.com/iu0302/rag-rank-diff/actions/workflows/ci.yml) · [Interactive demo](https://iu0302.github.io/rag-rank-diff/) · [中文指南](README.zh-CN.md) · [Markdown report](examples/report.md)
 
-**Which queries got worse when you changed your retriever?** Compare two ranked lists against the same relevance labels. Run offline with Python 3.10+ and the standard library. No API keys, model calls or document text required.
+**Which queries got worse when you changed your retriever?** Compare two ranked lists against the same relevance labels. Use Python 3.10+ and the standard library to compare files offline or [collect results from Dify and RAGFlow](#dify-and-ragflow).
 
 ## Try it in a checkout
 
@@ -18,7 +18,7 @@ In the synthetic fixture, mean Recall@2 rises from **0.3333 to 0.8333**. The bac
 |---|---:|---:|---:|---|---|
 | backup | -0.5000 | +0.0000 | -0.3869 | storage | — |
 
-To install the `rankdiff` command in a virtual environment, run `python -m pip install .`. To run directly from the checkout, use `python -m rankdiff`.
+To install the `rankdiff` command in a virtual environment, run `python -m pip install .`. For a portable copy, download [rankdiff-0.3.0.pyz](https://github.com/iu0302/rag-rank-diff/releases/download/v0.3.0/rankdiff-0.3.0.pyz) and replace `python -m rankdiff` with `python rankdiff-0.3.0.pyz`. The archive contains the tool and HTML template. Sample data lives in the checkout.
 
 ## Inspect a lost hit
 
@@ -31,6 +31,38 @@ Open `review.html` in a browser with JavaScript enabled. Expand **backup** to se
 - Search by query or top-k document ID. A rank outside the cutoff is shown if available. “Not returned” means the ID was absent from the supplied run, which may itself be truncated.
 
 The HTML is a self-contained snapshot with English and Chinese controls. It includes query IDs and **all** top-k result IDs, including unlabeled ones. Review sensitive IDs before sharing. Use a new filename for each run. Existing files are never overwritten. `--html` also works with `--json` and writes the report even if a gate fails.
+
+## Dify and RAGFlow
+
+### Replay the sample without an account
+
+Run these commands from the checkout. The [fixtures](examples/providers/) simulate two rankings for the same three questions. They illustrate the file formats and make no claim about either platform's performance.
+
+```bash
+python -m rankdiff convert dify examples/providers/dify.jsonl --id-map examples/providers/dify-map.json -o before.jsonl
+python -m rankdiff convert ragflow examples/providers/ragflow.jsonl --id-map examples/providers/ragflow-map.json -o after.jsonl
+python -m rankdiff examples/labels.jsonl before.jsonl after.jsonl -k 2 --html comparison.html
+```
+
+`convert` reads one JSON object per line with a query `id` and the decoded API body in `response`. It runs offline. Both adapters preserve the order and repeated document IDs of the returned chunks.
+
+### Collect from your own deployment
+
+Use a UTF-8 JSONL file like [queries.jsonl](examples/providers/queries.jsonl). Each row needs a unique string `id` and a nonempty `query`. Choose the command for your provider, replace the endpoint and dataset ID, and set the matching API key in the process environment. To compare versions of the same dataset, collect once before the change and again afterward with a new output name.
+
+```bash
+python -m rankdiff collect dify queries.jsonl --base-url https://api.dify.ai/v1 --dataset YOUR_DATASET_ID -o dify-run.jsonl
+python -m rankdiff collect ragflow queries.jsonl --base-url https://ragflow.example.org/api/v1 --dataset YOUR_DATASET_ID --page-size 10 -o ragflow-run.jsonl
+```
+
+| Provider | Environment variable | Retrieval behavior |
+|---|---|---|
+| [Dify](https://docs.dify.ai/en/api-reference/knowledge-bases/retrieve-chunks-from-a-knowledge-base-test-retrieval) | `DIFY_API_KEY` (knowledge base key) | Internal knowledge bases. Sends `query` using stored retrieval settings. Reads `records[].segment.document_id`. |
+| [RAGFlow](https://ragflow.io/docs/http_api_reference#retrieve-chunks) | `RAGFLOW_API_KEY` | One dataset, first page. `--page-size` defaults to 10 and accepts 1–64. Reads `data.chunks[].document_id` on success code 0. |
+
+**Match your IDs first.** When a reindex or a different provider gives the same document a new ID, supply `--id-map` to either command. The JSON object maps every returned document ID to the ID in your labels, e.g. `{"d-guide":"backup-guide"}`. Use a separate map per source. Missing entries fail the run. Without a map, provider IDs pass through unchanged. Keep the same questions, corpus and label IDs across runs. Fetch at least k hits where available, preferably more so the report can show drops beyond k.
+
+**Data handling.** Only `collect` makes API calls. It sends the question text to your configured endpoint, one request at a time, with no automatic retries or redirects. Use HTTPS or HTTP on localhost, 127.0.0.1 or ::1. The default socket timeout is 30 seconds (`--timeout`). Responses are limited to 16 MiB each. Output contains only query IDs and ranked document IDs. Raw exports can contain private text and should stay out of version control. Both commands require a new output file. An invalid response or request failure exits with code 2 before writing results. A valid empty hit list is recorded as `[]`.
 
 ## Connect your retriever
 

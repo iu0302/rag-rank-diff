@@ -6,6 +6,8 @@
 
 ## 先跑一次示例
 
+已有自己的数据时，可直接下载 [单文件工具](https://github.com/iu0302/rag-rank-diff/releases/download/v0.3.0/rankdiff-0.3.0.pyz)，将命令中的 `python -m rankdiff` 换成 `python rankdiff-0.3.0.pyz`。单文件包含程序和报告模板。要用示例数据，请按下面的步骤获取仓库。
+
 ```bash
 git clone https://github.com/iu0302/rag-rank-diff.git
 cd rag-rank-diff
@@ -25,6 +27,38 @@ python -m rankdiff examples/labels.jsonl examples/baseline.jsonl examples/candid
 - 搜索框支持问题 ID 和前 K 名中的文档 ID。报告会标出掉出前 K 名后的实际名次。“未返回”表示在导出的这份结果中找不到该 ID。如果导出时只保留前 K 名，就无法判断它是否排在更后面。
 
 报告是单个 HTML 文件，启用 JavaScript 后可离线查看，支持中英文切换。文件包含问题 ID 及前 K 名的全部文档 ID，包括未标注文档。分享前请检查是否需要脱敏。每次指定新文件名，避免覆盖历史报告。`--html` 可与 `--json` 同用，触发退化条件时也会生成报告。
+
+## 接入 Dify 和 RAGFlow
+
+### 无需账号，先用模拟数据跑一遍
+
+在仓库根目录运行下面三条命令。[示例文件](examples/providers/)模拟两套检索结果，仅用于演示格式，不能据此判断两个平台的优劣。
+
+```bash
+python -m rankdiff convert dify examples/providers/dify.jsonl --id-map examples/providers/dify-map.json -o before.jsonl
+python -m rankdiff convert ragflow examples/providers/ragflow.jsonl --id-map examples/providers/ragflow-map.json -o after.jsonl
+python -m rankdiff examples/labels.jsonl before.jsonl after.jsonl -k 2 --html comparison.html
+```
+
+用浏览器打开 `comparison.html`。如果你已保存接口响应，用 `convert` 离线转换即可。每行写一个 JSON 对象，`id` 为问题 ID，`response` 为解码后的完整响应对象。工具保留分块顺序和重复命中。
+
+### 采集真实检索结果
+
+按 [queries.jsonl](examples/providers/queries.jsonl) 准备问题。每行需要唯一的字符串 `id` 和非空的 `query`。在运行环境中设置对应平台的密钥，替换示例地址和知识库 ID，选择一条命令运行。对比同一知识库的两个版本时，在调整前后各运行一次，指定不同的输出文件名。
+
+```bash
+python -m rankdiff collect dify queries.jsonl --base-url https://api.dify.ai/v1 --dataset YOUR_DATASET_ID -o dify-run.jsonl
+python -m rankdiff collect ragflow queries.jsonl --base-url https://ragflow.example.org/api/v1 --dataset YOUR_DATASET_ID --page-size 10 -o ragflow-run.jsonl
+```
+
+| 平台 | 密钥环境变量 | 检索范围 |
+|---|---|---|
+| [Dify](https://docs.dify.ai/en/api-reference/knowledge-bases/retrieve-chunks-from-a-knowledge-base-test-retrieval) | `DIFY_API_KEY`，使用知识库密钥 | 仅支持内部知识库，沿用已有检索设置，提取 `records[].segment.document_id`。 |
+| [RAGFlow](https://ragflow.io/docs/http_api_reference#retrieve-chunks) | `RAGFLOW_API_KEY` | 单个数据集的第一页，`--page-size` 默认 10，可选 1–64。业务码为 0 时提取 `data.chunks[].document_id`。 |
+
+**先对齐文档 ID。** 同一篇文档在不同平台或重建索引后可能有不同的 ID。为每个来源各准备一份 JSON 映射表，如 `{"d-guide":"backup-guide"}`，把来源 ID 转为人工标注使用的 ID。采集和离线转换都支持 `--id-map`。启用后，任何返回的文档缺少映射都会报错。省略时保留原始 ID。建议把两端的返回数量都设到至少 K 条，有条件时多取几条，便于追踪掉出前 K 名后的排名。
+
+**数据与错误处理。** 只有 `collect` 会向指定服务逐条发送问题正文，不自动重试或跟随重定向。请使用 HTTPS，本机 localhost、127.0.0.1 和 ::1 也支持 HTTP。网络读写超时默认 30 秒，可用 `--timeout` 调整。单次响应上限为 16 MiB。结果文件仅保留问题 ID 和有序文档 ID。原始响应可能含有敏感正文，请勿提交到公开仓库。两个命令均要求使用新文件名。请求失败或响应格式错误时返回 2，不生成不完整的评测结果。正常的空结果记为 `[]`。
 
 ## 接入自己的检索结果
 

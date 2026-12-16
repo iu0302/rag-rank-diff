@@ -1,6 +1,7 @@
 """Evaluation over a fixed set of queries. All ranks are one-based."""
 
 import json
+from collections.abc import Iterator
 from math import fsum, log2
 from pathlib import Path
 
@@ -12,8 +13,9 @@ def valid_id(value: object) -> bool:
     return isinstance(value, str) and value != "" and value == value.strip() and value.isprintable()
 
 
-def load(path: Path, field: str) -> Run:
-    rows: Run = {}
+def json_rows(path: Path) -> Iterator[tuple[str, str, dict]]:
+    """Read unique query IDs and keep line numbers for actionable errors."""
+    seen = set()
     with path.open(encoding="utf-8-sig") as stream:
         for line_no, line in enumerate(stream, 1):
             if not line.strip():
@@ -26,16 +28,23 @@ def load(path: Path, field: str) -> Run:
             if not isinstance(item, dict) or not valid_id(item.get("id")):
                 raise ValueError(f"{where}: expected a nonempty string id")
             key = item["id"]
-            if key in rows:
+            if key in seen:
                 raise ValueError(f"{where}: duplicate query {key!r}")
-            docs = item.get(field)
-            if not isinstance(docs, list) or not all(map(valid_id, docs)):
-                raise ValueError(f"{where}: {field} must be a list of document IDs")
-            if field == "relevant" and not docs:
-                raise ValueError(f"{where}: no relevant documents for {key!r}")
-            rows[key] = docs
-    if not rows:
+            seen.add(key)
+            yield where, key, item
+    if not seen:
         raise ValueError(f"{path}: empty input")
+
+
+def load(path: Path, field: str) -> Run:
+    rows: Run = {}
+    for where, key, item in json_rows(path):
+        docs = item.get(field)
+        if not isinstance(docs, list) or not all(map(valid_id, docs)):
+            raise ValueError(f"{where}: {field} must be a list of document IDs")
+        if field == "relevant" and not docs:
+            raise ValueError(f"{where}: no relevant documents for {key!r}")
+        rows[key] = docs
     return rows
 
 

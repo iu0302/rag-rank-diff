@@ -42,7 +42,15 @@ def main(argv=None) -> int:
     # Both the installed command and python -m must support redirected output on Windows.
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
-    parser = argparse.ArgumentParser(description="Compare retrieval runs using binary labels.")
+    argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] in ("collect", "convert"):
+        from .sources import run_source
+
+        return run_source(argv)
+    parser = argparse.ArgumentParser(
+        description="Compare retrieval runs using binary labels.",
+        epilog="Use 'rankdiff collect --help' for Dify or RAGFlow, or 'rankdiff convert --help' for saved responses.",
+    )
     for name in ("labels", "baseline", "candidate"):
         parser.add_argument(name, type=Path, help=f"{name} JSONL file")
     parser.add_argument("-k", type=int, default=5, help="ranking cutoff (default 5)")

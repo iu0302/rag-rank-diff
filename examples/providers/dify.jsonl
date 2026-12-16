@@ -1,0 +1,3 @@
+{"id":"backup","response":{"records":[{"segment":{"id":"s1","document_id":"d-storage"}},{"segment":{"id":"s2","document_id":"d-guide"}}]}}
+{"id":"reset-password","response":{"records":[{"segment":{"id":"s3","document_id":"d-login"}},{"segment":{"id":"s4","document_id":"d-billing"}},{"segment":{"id":"s5","document_id":"d-accounts"}}]}}
+{"id":"stream","response":{"records":[]}}

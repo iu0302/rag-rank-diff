@@ -25,7 +25,10 @@ jobs:
       - run: python -m pip install .
       - name: Verify the installed command and bundled HTML template
         working-directory: examples
-        run: rankdiff labels.jsonl baseline.jsonl candidate.jsonl -k 2 --html smoke.html --fail-on recall
+        run: |
+          rankdiff convert dify providers/dify.jsonl --id-map providers/dify-map.json -o before.jsonl
+          rankdiff convert ragflow providers/ragflow.jsonl --id-map providers/ragflow-map.json -o after.jsonl
+          rankdiff labels.jsonl before.jsonl after.jsonl -k 2 --html smoke.html --fail-on recall
   lint:
     runs-on: ubuntu-latest
     steps:

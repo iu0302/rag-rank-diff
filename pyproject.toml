@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "rag-rank-diff"
-version = "0.2.0"
-description = "Offline, per-query regression checks for RAG retrieval"
+version = "0.3.0"
+description = "Collect Dify and RAGFlow rankings and check retrieval regressions offline"
 readme = "README.md"
 requires-python = ">=3.10"
 license = {file = "LICENSE"}

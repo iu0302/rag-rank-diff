@@ -1,0 +1,8 @@
+{
+  "r-storage": "storage",
+  "r-guide": "backup-guide",
+  "r-login": "login",
+  "r-accounts": "accounts",
+  "r-sse": "sse",
+  "r-api": "api"
+}
