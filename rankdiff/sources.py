@@ -4,6 +4,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+from time import perf_counter_ns
 
 from .core import Run, json_rows, valid_id
 from .providers import PROVIDERS, Retriever, documents
@@ -48,7 +49,7 @@ def _normalize(ids: list[str], mapping: dict[str, str] | None) -> list[str]:
     return [mapping[doc] for doc in ids]
 
 
-def _run(args: argparse.Namespace) -> Run:
+def _run(args: argparse.Namespace, timings: dict[str, float]) -> Run:
     mapping = load_map(args.id_map) if args.id_map else None
     rows: Run = {}
     if args.command == "convert":
@@ -71,7 +72,11 @@ def _run(args: argparse.Namespace) -> Run:
         )
         for index, (key, query) in enumerate(queries.items(), 1):
             try:
-                rows[key] = _normalize(client.fetch(query), mapping)
+                start = perf_counter_ns()
+                ids = client.fetch(query)
+                if args.timing:
+                    timings[key] = (perf_counter_ns() - start) / 1_000_000
+                rows[key] = _normalize(ids, mapping)
             except ValueError as exc:
                 raise ValueError(f"query {index} of {len(queries)}: {exc}") from exc
     return rows
@@ -98,6 +103,9 @@ def run_source(argv: list[str]) -> int:
     )
     if live:
         parser.add_argument(
+            "--timing", action="store_true", help="record client retrieval latency_ms per query"
+        )
+        parser.add_argument(
             "--base-url", required=True, help="API root ending in /v1 (Dify) or /api/v1 (RAGFlow)"
         )
         parser.add_argument("--dataset", required=True, help="one knowledge base or dataset ID")
@@ -114,10 +122,14 @@ def run_source(argv: list[str]) -> int:
             raise ValueError(f"output already exists: {args.output}")
         if not args.output.parent.is_dir():
             raise ValueError("output directory does not exist")
-        rows = _run(args)
+        timings = {}
+        rows = _run(args, timings)
         with args.output.open("x", encoding="utf-8", newline="\n") as output:
             for key, ids in rows.items():
-                output.write(json.dumps({"id": key, "results": ids}, ensure_ascii=False) + "\n")
+                row = {"id": key, "results": ids}
+                if key in timings:
+                    row["latency_ms"] = timings[key]
+                output.write(json.dumps(row, ensure_ascii=False) + "\n")
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
     return 0

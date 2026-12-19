@@ -29,6 +29,7 @@ jobs:
           rankdiff convert dify providers/dify.jsonl --id-map providers/dify-map.json -o before.jsonl
           rankdiff convert ragflow providers/ragflow.jsonl --id-map providers/ragflow-map.json -o after.jsonl
           rankdiff labels.jsonl before.jsonl after.jsonl -k 2 --html smoke.html --fail-on recall
+          rankdiff history labels.jsonl before.jsonl after.jsonl -k 2 --html trends.html
   java:
     runs-on: ubuntu-latest
     strategy:

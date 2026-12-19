@@ -6,6 +6,20 @@
 
 [Java SDK · Spring AI, LangChain4j and Spring Boot](java/README.md)
 
+## Measured on SciFact
+
+Three SQLite FTS5 BM25 configurations, 5,183 documents and 300 test queries. Adding Porter stemming after stopword filtering moved mean Recall@10 from **0.7989 to 0.8245**. Eight queries still lost a relevant hit. Search for `873` in the query report to see a document swap at unchanged recall.
+
+[Quality and latency](https://iu0302.github.io/rag-rank-diff/history.html) · [Query report](https://iu0302.github.io/rag-rank-diff/scifact.html) · [Reproduce](benchmarks/README.md) · [Automated run](https://github.com/iu0302/rag-rank-diff/actions/workflows/demo.yml)
+
+For your own runs, pass two or more files with distinct stems in chronological order. The report compares adjacent runs under the same labels and cutoff. Use `--json` to export changed IDs. Check file stems and IDs before sharing.
+
+```bash
+python -m rankdiff history labels.jsonl baseline.jsonl candidate.jsonl -k 10 --html history.html
+```
+
+Use `collect --timing` to include client retrieval time including network and response processing, or supply a numeric `latency_ms` on every row of a timed run. P50 and P95 use nearest rank (ceil of p × sample count). Untimed runs show dashes. Add `--max-p95-ms 200` to `history` to exit 1 when the final P95 exceeds 200 ms before rounding. Missing final timings then produce exit 2.
+
 ## Try it in a checkout
 
 ```bash
@@ -20,7 +34,7 @@ In the synthetic fixture, mean Recall@2 rises from **0.3333 to 0.8333**. The bac
 |---|---:|---:|---:|---|---|
 | backup | -0.5000 | +0.0000 | -0.3869 | storage | — |
 
-To install the `rankdiff` command in a virtual environment, run `python -m pip install .`. For a portable copy, download [rankdiff-0.4.0.pyz](https://github.com/iu0302/rag-rank-diff/releases/download/v0.4.0/rankdiff-0.4.0.pyz) and replace `python -m rankdiff` with `python rankdiff-0.4.0.pyz`. The archive contains the tool and HTML template. Sample data lives in the checkout.
+To install the `rankdiff` command in a virtual environment, run `python -m pip install .`. For a portable copy, download [rankdiff-0.5.0.pyz](https://github.com/iu0302/rag-rank-diff/releases/download/v0.5.0/rankdiff-0.5.0.pyz) and replace `python -m rankdiff` with `python rankdiff-0.5.0.pyz`. The archive contains the tool and HTML templates. Sample data lives in the checkout.
 
 ## Inspect a lost hit
 

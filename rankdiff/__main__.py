@@ -43,13 +43,17 @@ def main(argv=None) -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] == "history":
+        from .history import run_history
+
+        return run_history(argv[1:])
     if argv and argv[0] in ("collect", "convert"):
         from .sources import run_source
 
         return run_source(argv)
     parser = argparse.ArgumentParser(
         description="Compare retrieval runs using binary labels.",
-        epilog="Use 'rankdiff collect --help' for Dify or RAGFlow, or 'rankdiff convert --help' for saved responses.",
+        epilog="Use 'rankdiff history --help' for trends and latency, 'collect' for Dify or RAGFlow, or 'convert' for saved responses.",
     )
     for name in ("labels", "baseline", "candidate"):
         parser.add_argument(name, type=Path, help=f"{name} JSONL file")

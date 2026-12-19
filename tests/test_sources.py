@@ -225,6 +225,14 @@ class Live(unittest.TestCase):
             json.loads(self.output.read_text(encoding="utf-8")), {"id": "q", "results": ["知识库"]}
         )
 
+    def test_opt_in_client_latency(self):
+        self.server.replies = [(200, {"records": []})]
+        with patch("rankdiff.sources.perf_counter_ns", side_effect=[100, 1250100]):
+            main([*self.args("dify"), "--timing"])
+        self.assertEqual(
+            json.loads(self.output.read_text()), {"id": "q", "results": [], "latency_ms": 1.25}
+        )
+
     def test_request_errors_are_sanitized(self):
         for status, body in [
             (401, b"fake-dify"),

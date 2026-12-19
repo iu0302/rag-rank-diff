@@ -6,9 +6,15 @@
 
 [Java SDK · Spring AI、LangChain4j 与 Spring Boot](java/README.zh-CN.md)
 
+## 公开基准 · SciFact
+
+用 SQLite FTS5 对 5,183 篇文档建索引，在 300 条测试查询上比较三种 BM25 配置。去除停用词后再加入 Porter 词干提取，平均 Recall@10 从 **79.89%** 升至 **82.45%**，仍有 **8 条查询**失去原有命中。打开逐条报告搜索 `873`，查看召回率相同时前十名中发生的文档替换。
+
+[三组评测趋势与 P95](https://iu0302.github.io/rag-rank-diff/history.html) · [逐条报告](https://iu0302.github.io/rag-rank-diff/scifact.html) · [实验与复现命令](benchmarks/README.md) · [自动复跑](https://github.com/iu0302/rag-rank-diff/actions/workflows/demo.yml)
+
 ## 先跑一次示例
 
-已有自己的数据时，可直接下载 [单文件工具](https://github.com/iu0302/rag-rank-diff/releases/download/v0.4.0/rankdiff-0.4.0.pyz)，将命令中的 `python -m rankdiff` 换成 `python rankdiff-0.4.0.pyz`。单文件包含程序和报告模板。要用示例数据，请按下面的步骤获取仓库。
+已有自己的数据时，可直接下载 [单文件工具](https://github.com/iu0302/rag-rank-diff/releases/download/v0.5.0/rankdiff-0.5.0.pyz)，将命令中的 `python -m rankdiff` 换成 `python rankdiff-0.5.0.pyz`。单文件包含程序和报告模板。要用示例数据，请按下面的步骤获取仓库。
 
 ```bash
 git clone https://github.com/iu0302/rag-rank-diff.git
@@ -77,6 +83,16 @@ python -m rankdiff collect ragflow queries.jsonl --base-url https://ragflow.exam
 默认取前 5 名。重复文档占排名，只有首次命中计分。Recall 是找到的相关文档占全部相关文档的比例。MRR 对首次命中的排名取倒数，未命中计零。nDCG 按 `1/log2(排名+1)` 累加首次命中得分，再除以相同截断位置的理想得分。三个指标均对问题等权平均。生成答案的正确性需要另行评测。
 
 ## 在 CI 中阻止退化
+
+按时间顺序传入至少两个文件，使用不同的文件名主干。每组结果使用相同的标注和 K，丢失与新增按相邻版本的查询数统计。加入 `--json` 可导出发生变化的查询 ID 和文档 ID。分享 HTML 前请检查这些 ID 及文件名是否需要脱敏。
+
+```bash
+python -m rankdiff history labels.jsonl baseline.jsonl candidate.jsonl -k 10 --html history.html
+```
+
+采集时加 `collect` 的 `--timing` 选项，记录每次调用的客户端耗时，包括网络和响应处理。也可以在结果的每行加上 `"latency_ms":12.5`。同一个文件须全部提供或全部省略。P50、P95 使用升序第 ⌈p × n⌉ 个值，缺失时显示横线。给 `history` 加 `--max-p95-ms 200` 时，最后一组 P95 超过 200 毫秒返回 1，未提供耗时返回 2。判定使用未舍入值。
+
+用双版本对比检查单条查询的相关文档是否丢失。
 
 ```bash
 python -m rankdiff labels.jsonl baseline.jsonl candidate.jsonl -k 10 --fail-on lost --json > report.json

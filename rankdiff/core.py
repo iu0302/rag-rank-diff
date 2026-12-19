@@ -4,6 +4,7 @@ import json
 from collections.abc import Iterator
 from math import fsum, log2
 from pathlib import Path
+from sys import float_info
 
 Run = dict[str, list[str]]
 METRICS = ("recall", "mrr", "ndcg")
@@ -36,7 +37,7 @@ def json_rows(path: Path) -> Iterator[tuple[str, str, dict]]:
         raise ValueError(f"{path}: empty input")
 
 
-def load(path: Path, field: str) -> Run:
+def load(path: Path, field: str, *, timings: list[float] | None = None) -> Run:
     rows: Run = {}
     for where, key, item in json_rows(path):
         docs = item.get(field)
@@ -44,6 +45,11 @@ def load(path: Path, field: str) -> Run:
             raise ValueError(f"{where}: {field} must be a list of document IDs")
         if field == "relevant" and not docs:
             raise ValueError(f"{where}: no relevant documents for {key!r}")
+        if timings is not None and "latency_ms" in item:
+            ms = item["latency_ms"]
+            if type(ms) not in (float, int) or not 0 <= ms <= float_info.max:
+                raise ValueError(f"{where}: expected finite nonnegative latency_ms")
+            timings.append(float(ms))
         rows[key] = docs
     return rows
 

@@ -13,3 +13,7 @@ dist/
 /after.jsonl
 /*-run.jsonl
 /java/target/
+/runs/
+/scifact.zip
+/history.html
+/scifact.html

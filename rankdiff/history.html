@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Rankdiff · Retrieval history</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f7fa;color:#162d42;font:15px/1.5 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1060px,93%);margin:28px auto}
+header,.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header strong{font-size:21px;letter-spacing:-.7px}
+header strong:before{content:"";display:inline-block;background:#00856f;width:6px;height:15px;box-shadow:8px -5px #00856f,16px 2px #00856f;margin-right:24px}
+button,select{font:inherit;color:inherit;padding:6px 13px;border:1px solid #c7d3de;background:white;border-radius:8px;cursor:pointer;max-width:100%}
+button:hover,button[aria-pressed=true]{background:#153751;color:#fff}
+h1{font-size:clamp(25px,4vw,35px);letter-spacing:-1px;margin:24px 0 12px}
+h2{font-size:18px;margin:0;overflow-wrap:anywhere}
+section{background:white;border:1px solid #dbe3ec;border-radius:16px;padding:20px;margin:14px 0}
+#plot{display:grid;grid-template-columns:minmax(68px,19%) 1fr auto;gap:11px 14px;align-items:center;margin-top:20px}
+.track{background:#edf2f6;border-radius:4px;height:16px}
+.fill{height:100%;border-radius:4px;background:#00816e}
+.barName,td{overflow-wrap:anywhere}
+.wrap{overflow:auto}
+table{border-collapse:collapse;width:100%;text-align:right}
+th,td{padding:11px 10px;border-bottom:1px solid #e4eaf0}
+th{color:#52677d;font-size:13px;font-weight:600;white-space:nowrap}
+tr:last-child td{border:0}
+th:first-child,td:first-child{text-align:left;padding-left:0;max-width:220px}
+p,#count{color:#536679;margin:10px 0}
+.loss{color:#ae352e}.gain{color:#007460}
+#filters{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+#details{max-height:420px}
+#details table{table-layout:fixed}
+#details th{white-space:normal}
+@media(max-width:600px){section{padding:13px}body{font-size:14px}#plot{gap:8px}}
+</style>
+</head>
+<body>
+<main>
+<header><strong>rankdiff</strong><button id="language">中文</button></header>
+<noscript>Enable JavaScript to explore this report. 请启用 JavaScript 查看报告。</noscript>
+<div class="row"><h1 id="title"></h1><span id="count"></span></div>
+<section>
+<div class="row"><h2 id="metricLabel"></h2><select aria-labelledby="metricLabel" id="metric"></select></div>
+<div id="plot"></div>
+<p id="budget"></p>
+</section>
+<section>
+<div class="wrap"><table id="overview"></table></div>
+<p id="legend"></p>
+</section>
+<section>
+<div class="row"><h2 id="pair"></h2><select id="step" aria-labelledby="pair"></select></div>
+<div id="filters"></div>
+<div class="wrap" id="details" aria-live="polite"></div>
+</section>
+</main>
+<script id="data" type="application/json"><!-- DATA --></script>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const {k, queries, runs, budget} = JSON.parse(byId('data').textContent);
+let zh = navigator.language.startsWith('zh'), step = runs.length - 1, filter = 'lost';
+const t = (en, cn) => zh ? cn : en;
+const metrics = {recall:'Recall@'+k, mrr:'MRR@'+k, ndcg:'nDCG@'+k, p50:'P50 (ms)', p95:'P95 (ms)'};
+function add(parent, tag, text, cls) {
+  const node = document.createElement(tag);
+  if (text != null) node.textContent = text;
+  if (cls) node.className = cls;
+  parent.append(node);
+  return node;
+}
+function line(table, tag, values) {
+  const row = add(table,'tr');
+  values.forEach((v,i) => add(row,tag,v,tag==='td' && i>=values.length-2 ? (i===values.length-2?'loss':'gain') : ''));
+}
+function plot() {
+  const key = byId('metric').value, timing = key.startsWith('p');
+  const values = runs.map(r => timing ? r.latency_ms[key] : r[key]);
+  const max = timing ? values.reduce((a,b)=>Math.max(a,b??0),0) : 1;
+  const chart = byId('plot');
+  chart.replaceChildren();
+  byId('metricLabel').textContent = timing ? t('Latency · lower is better','检索耗时 · 越低越好') : t('Retrieval quality · higher is better','检索质量 · 越高越好');
+  runs.forEach((r,i) => {
+    const v = values[i];
+    add(chart,'span',r.name,'barName');
+    const bar = add(add(chart,'div',null,'track'),'div',null,'fill');
+    bar.style.width = (max && v!=null ? v/max*100 : 0)+'%';
+    if (timing) bar.style.background = '#4166ad';
+    add(chart,'strong',v == null ? '—' : v.toFixed(timing ? 3 : 4));
+  });
+}
+function details() {
+  const run = runs[step], lost = t('Lost','有丢失'), gained = t('Gained','有新增');
+  const area = byId('details'), controls = byId('filters');
+  area.replaceChildren();
+  controls.replaceChildren();
+  for (const [key,label] of [['lost',lost],['gained',gained],['all',t('All changes','全部变化')]]) {
+    const b = add(controls,'button',label+' · '+(key==='all'?run.changes.length:run[key]));
+    b.setAttribute('aria-pressed',key===filter);
+    b.onclick = () => {filter=key; details(); byId('filters').querySelector('[aria-pressed=true]').focus()};
+  }
+  const rows = run.changes.filter(c => filter==='all' || c[filter].length);
+  if (!rows.length) {add(area,'p',t('No matching queries.','没有符合条件的查询。'));return}
+  const table = add(area,'table');
+  line(table,'th',[t('Query ID','查询 ID'),t('Lost document IDs','丢失文档 ID'),t('Gained document IDs','新增文档 ID')]);
+  for (const c of rows) line(table,'td',[c.id,c.lost.join(', ')||'—',c.gained.join(', ')||'—']);
+  area.scrollTop=0;
+}
+function draw() {
+  document.documentElement.lang = t('en','zh-CN');
+  byId('language').textContent = t('中文','English');
+  byId('title').textContent = t('Retrieval history','检索评测趋势');
+  byId('count').textContent = runs.length+t(' runs · ',' 个版本 · ')+queries+t(' queries · Top ',' 条查询 · Top ')+k;
+  byId('legend').textContent = t('Lost and gained count queries with relevant documents leaving or entering the top K since the previous run. A query can appear in both groups.','丢失和新增按查询计数，与上个版本对比相关文档是否进出前 K 名。同一条查询可同时计入两组。');
+  byId('pair').textContent = t('Changed hits','命中变化');
+  const table = byId('overview');
+  table.replaceChildren();
+  line(table,'th',[t('Run','版本'),...Object.values(metrics),t('Lost','丢失'),t('Gained','新增')]);
+  runs.forEach((r,i) => line(table,'td',[r.name,...[r.recall,r.mrr,r.ndcg].map(v=>v.toFixed(4)),...[r.latency_ms.p50,r.latency_ms.p95].map(v=>v?.toFixed(3)??'—'),i?r.lost:'—',i?r.gained:'—']));
+  if (budget) {
+    byId('budget').textContent = t('Latest P95 budget ','最新版本 P95 上限 ')+budget.max_p95_ms+' ms · '+(budget.exceeded?t('Exceeded','超限'):t('Passed','通过'));
+    byId('budget').className = budget.exceeded?'loss':'gain';
+  } else byId('budget').hidden = true;
+  plot(); details();
+}
+for (const [key,label] of Object.entries(metrics)) add(byId('metric'),'option',label).value=key;
+for(let i=1;i<runs.length;i++) add(byId('step'),'option',runs[i-1].name+' → '+runs[i].name).value=i;
+byId('step').value=step;
+byId('step').onchange=e=>{step=Number(e.target.value);details()};
+byId('metric').onchange=plot;
+byId('language').onclick=()=>{zh=!zh;draw()};
+draw();
+</script>
+</body>
+</html>

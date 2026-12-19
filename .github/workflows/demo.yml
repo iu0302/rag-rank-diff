@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "rankdiff/**"
+      - "benchmarks/**"
       - "examples/*.jsonl"
       - ".github/workflows/demo.yml"
 
@@ -30,6 +31,23 @@ jobs:
         run: |
           mkdir public
           python -m rankdiff examples/labels.jsonl examples/baseline.jsonl examples/candidate.jsonl -k 2 --html public/index.html
+      - name: Build SciFact indexes and run the test split
+        run: |
+          curl -fsSL --retry 3 --max-time 180 https://public.ukp.informatik.tu-darmstadt.de/thakur/BEIR/datasets/scifact.zip -o scifact.zip
+          python benchmarks/scifact.py runs --archive scifact.zip
+      - name: Publish trends, inspect changed hits and check recall
+        run: |
+          python -m rankdiff history runs/labels.jsonl runs/raw.jsonl runs/filtered.jsonl runs/porter.jsonl -k 10 --html public/history.html >> "$GITHUB_STEP_SUMMARY"
+          python -m rankdiff history runs/labels.jsonl runs/raw.jsonl runs/filtered.jsonl runs/porter.jsonl -k 10 --json > public/history.json
+          python -m rankdiff runs/labels.jsonl runs/filtered.jsonl runs/porter.jsonl -k 10 --html public/scifact.html --fail-on recall > runs/review.md
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: retrieval-reports
+          path: |
+            public/
+            runs/
+          retention-days: 14
       - uses: actions/upload-pages-artifact@v5
         with:
           path: public
